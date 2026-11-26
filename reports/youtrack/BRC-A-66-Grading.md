@@ -16,8 +16,9 @@ The tumour/no-tumour boundary is essentially solved (98% detection, 15 missed tu
 
 * **Frozen artifact** (weights + sha256 manifest): `/mnt/projects/breast_cancer/brc_grading/artifacts/foldavg-20261111-1718/`
 * **Overlays** for all 266 test slides (xOpat, attention as grey veil): MLflow [experiment 82 "BRC Grading"](https://mlflow-s3.rationai.cloud.trusted.e-infra.cz/#/experiments/82), run `c9c975a3` → `test_grey.html`
+* **Cross-modality check vs MammaPrint (2026-11-25)** — the project's end goal, measured on 304 of Jiri's explain slides (grid coverage 1.000): our grade attention ranks **his raw tile salience** at median ρ **+0.62** (96 % of slides, both models prefer tumour over background) but **his leave-one-out risk drivers** at ρ **+0.02** (coin flip), while our P(G3) tracks his index at **−0.72** predicted / **−0.53** measured. Verdicts agree, tiles do not: the two models measure different properties of the same stain. Details: [`mammaprint_agreement_summary.md`](https://github.com/RationAI/breast-cancer-grading/blob/master/mammaprint_agreement_summary.md) · pathologist one-pager [`mammaprint_souhrn_cz.md`](https://github.com/RationAI/breast-cancer-grading/blob/master/mammaprint_souhrn_cz.md) · [`REPORT.md` §15](https://github.com/RationAI/breast-cancer-grading/blob/master/REPORT.md)
 
-**Pending (decisions, not compute):** external validation on BRACS (needs a pathologist to Elston-Ellis-grade the BRACS IC slides — the dataset ships no Nottingham grades; data card: BRC-A-43); label-noise measurement over all test errors; attention-vs-annotation test on the Breast MMCI tile parquets.
+**Pending (decisions, not compute):** external validation on BRACS (needs a pathologist to Elston-Ellis-grade the BRACS IC slides — the dataset ships no Nottingham grades; data card: BRC-A-43); label-noise measurement over all test errors; attention-vs-annotation test on the Breast MMCI tile parquets; confirm with the MammaPrint ML owner whether his target is the raw index (low = high risk) or an inverted risk score — it fixes the sign readings of the cross-modality result above.
 
 ## Children
 

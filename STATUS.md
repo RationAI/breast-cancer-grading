@@ -4,8 +4,9 @@
 what is pending, and the operational facts that each cost a failed job. Results, metric definitions and
 the evidence for any claim belong in `REPORT.md`, not here.
 
-Updated 2026-11-12. Numbers verified against per-slide prediction CSVs, MLflow experiment **82 "BRC
-Grading"**, or a pod/`kubectl` log. `STATUS.md` history is in git; the sections deleted from it (12-arm
+Updated 2026-11-26 (MammaPrint agreement section; the grading numbers below were verified 2026-11-12).
+Numbers verified against per-slide prediction CSVs, MLflow experiment **82 "BRC Grading"**, or a
+pod/`kubectl` log. `STATUS.md` history is in git; the sections deleted from it (12-arm
 sweeps, per-wave writeups) are summarised in `REPORT.md` §6, §7 and Appendices A–B.
 
 ## Where we are
@@ -56,6 +57,9 @@ sweeps, per-wave writeups) are summarised in `REPORT.md` §6, §7 and Appendices
    multi-tumour grade assignment, mucinous 8480-vs-8500 codes, DCIS inside class N. **Re-grading must be
    blind to the model's prediction** — fixing only the slides the model got wrong contaminates the test
    set; a v2 cohort needs its own held-out re-grade.
+7. **Confirm the MammaPrint index polarity with the ML owner** — is his target the raw index (low/negative
+   = genomically high risk, official cutoff −0.275) or an inverted risk score? Every sign reading in
+   `REPORT.md` §15 flips if it is inverted; the tile-level nulls (ρ ≈ 0 / +0.62) do not depend on it.
 
 ## What a run costs
 
@@ -292,3 +296,12 @@ attention stage -> `masks/mammaprint/`. Then, in order:
 then `REPORT_SCRIPT=mammaprint_report.py` -> `reports/mammaprint_agreement.html` with three stacked
 xOpat layers (his index drivers / our attention / both-top-decile). The 4 contaminated slides are
 flagged and excluded from headlines. Selftest: `compare_mammaprint_attention.py --selftest`.
+
+**Done 2026-11-25.** 304 clean slides, grid coverage 1.000. The findings are in `REPORT.md` §15 (headline:
+ρ **+0.02** against his risk drivers, **+0.62** against his raw attention, **−0.53** between his measured
+index and our P(G3)) — not here. Write-ups: `mammaprint_agreement_summary.md` (full),
+`mammaprint_souhrn_cz.md` (pathologist one-pager). The page the pathologist gets is **v3**:
+`mammaprint_report_fast.py` (vendored `vendor/report_fast`, native `/v3/#` sessions) →
+`out/mammaprint_agreement_v3.html`, with per-card grade probabilities, his measured + predicted index and
+the `surprise` metric (56/304 slides at |surprise| ≥ 0.35, sortable/filterable from the toolbar).
+`mammaprint_report.py` stays as the v1 builder for the older page.

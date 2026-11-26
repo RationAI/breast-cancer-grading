@@ -54,6 +54,23 @@ single-reader label noise, not model failure — the model even *found* a DCIS t
 silently — the test set must not be re-graded only where the model was wrong): multi-tumour grade
 assignment, mucinous 8480-vs-8500 codes, DCIS inside class N.
 
+## MammaPrint cross-model check (25 Nov 2026) — the end goal, measured
+
+Our grade model vs the official MammaPrint run on **304 explain slides**, tile-for-tile (grid coverage
+1.000). Details: [`../mammaprint_agreement_summary.md`](../mammaprint_agreement_summary.md),
+[`REPORT.md` §15](../REPORT.md).
+
+| question | answer |
+|---|---|
+| do both models look at the same tiles? | **no** — ρ **+0.02** against his leave-one-out risk drivers (52 % positive = coin flip) |
+| do both prefer tumour over background? | **yes** — ρ **+0.62** against his raw attention, 96 % of slides |
+| do the verdicts track? | **yes** — his index vs our P(G3): **−0.72** predicted, **−0.53** measured (high genomic risk → we call G3 more often: 48 % vs 13 %) |
+
+**Plain language: both systems look at the tumour, but which part of it makes the genome risky is invisible
+to our grade attention.** The two models measure different properties of the same stain — which is also an
+independent check on the grader, since nothing genomic ever touched it. Caveat: the sign readings assume
+his target is the raw index (low = high risk); awaiting confirmation from the ML owner.
+
 ## What we rejected recently (why the numbers above did not move)
 
 | experiment | result | verdict |

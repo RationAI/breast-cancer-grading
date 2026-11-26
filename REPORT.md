@@ -1,8 +1,9 @@
 # Nottingham grading from Virchow2 embeddings — what we know, and what each number means
 
-Findings file, as of 2026-11-12. `STATUS.md` holds current state, job plumbing and what to run next;
-this file holds the results and explains them. Every number here comes from MLflow (experiment **82
-"BRC Grading"**), a per-slide prediction CSV on the shared PVC, a pod log, or a `kubectl` reading.
+Findings file, as of 2026-11-26 (§15 is the newest: MammaPrint × our grade model). `STATUS.md` holds
+current state, job plumbing and what to run next; this file holds the results and explains them. Every
+number here comes from MLflow (experiment **82 "BRC Grading"**), a per-slide prediction CSV on the shared
+PVC, a pod log, or a `kubectl` reading.
 Estimates are labelled. Nothing is quoted from memory of a paper — where a published figure is used it
 was fetched and is cited inline.
 
@@ -293,7 +294,17 @@ So attention is a real, working mechanism that currently selects tissue we canno
 right tissue. Fixing that needs annotation-grade tumour labels, not more head tuning — see §11, which
 is where a usable label source actually exists.
 
+> **Update 2026-11-24 (§15).** The same test run against an *independent model's* tile attributions on
+> 304 MammaPrint slides: against his **raw attention** we score median ρ **+0.62** (96 % of slides above
+> +0.3), against his **risk-driver tiles** ρ **+0.02**. So the mechanism does select the tissue a second
+> model also finds salient; what it does not select is the tissue that drives *his* output.
+
 ## 11. External data: what exists, and what it can and cannot prove
+
+**MammaPrint slides.** Two facts here changed on 2026-11-23 — see §15: the 308 explain slides are now
+embedded end-to-end with **our** pipeline (`masks/mammaprint`), and his per-tile attributions are joined to
+our attention tile-for-tile (`mammaprint_compare/pairing.parquet`). Still **no Nottingham grades joinable**,
+so still not a grading benchmark — but they are now a cross-modality validation set, which is worth more.
 
 **MammaPrint slides (`bc/mammaprint`, 88 slides, Virchow2 `.pt` embeddings ready).** 79 of 88 slide IDs
 appear in our `data_mapping.csv`, but **0 of 88 are in `labels.csv`** — genuinely unseen, and the 46
@@ -392,6 +403,65 @@ Each of these cost a wrong number that we then had to retract. The mechanisms, n
    (exit code came from `wait`); `EMB_CACHE_GB` is per-worker-per-split, not a total, and OOMKilled pods
    in epoch 0 with no traceback; the test frame is written at `epoch+1`, so "no dumps" was an off-by-one.
    Each is now guarded in code, and each is written up in `STATUS.md`.
+
+## 15. MammaPrint × our grade model: same destination, different evidence (2026-11-23 → 11-25)
+
+This is the project's stated end-goal, finally measured. The plan (Doctor Nenutil, 2026-10-27) was to
+follow the Karolinska approach: train a morphological grade model, then ask whether the genomic-assay model
+looks at the same tissue. Jiri's **308 explain slides** (304 after 4 contaminated) are the first cohort
+where that is testable, because his run ships per-tile attributions: raw attention weights and a signed
+**leave-one-out (LOO)** delta saying which tiles push the predicted index up. Our 5-fold model supplies
+per-tile attention on the same WSIs. His level-2 grid maps exactly onto our level-1 grid — **coverage
+1.000 on all 304 slides** — so anything below is disagreement, not mis-registration.
+
+Write-ups: `mammaprint_agreement_summary.md` (full), `mammaprint_souhrn_cz.md` (pathologist one-pager,
+Czech), `out/mammaprint_agreement_v3.html` + the copy on the PVC (three stacked xOpat layers per slide,
+statistics on every card). Data: `mammaprint_compare/{report_summary,agreement_by_slide}.csv`,
+`pairing.parquet` (2.47 M his-tile rows), `out/mammaprint_{predictions,discordant}.csv`.
+
+**Per-slide Spearman ρ — our attention vs his per-tile quantities (n = 304):**
+
+| his per-tile quantity | median ρ | IQR | slides ρ > 0 | \|ρ\| > 0.3 |
+|---|---|---|---|---|
+| signed LOO **risk drivers** | **+0.02** | −0.19 … +0.20 | 52 % | 29 % (both signs) |
+| magnitude of his attribution (abs LOO) | **+0.01** | −0.09 … +0.11 | ~51 % | 2 % |
+| his **raw attention** weights | **+0.62** | 0.52 … 0.69 | — | 96 % above +0.3 |
+
+**Slide-level, across the 304** (Spearman): his predicted index vs his **measured** index **+0.71** — the
+sanity check, and the ceiling on everything under it; his predicted index vs our **P(G3) −0.72**; his
+**measured** index vs our P(G3) **−0.53**. Under standard assay polarity (low/negative index = genomically
+high risk, official cutoff −0.275) that is the clinically expected direction: high-risk slides (n = 48) get
+our G3 call in **48 %** of cases (mean P(G3) 0.46) against **13 %** (0.22) for the other 256, and mean P(G3)
+falls monotonically across quartiles of his index (0.43 → 0.11; recomputed from
+`out/mammaprint_discordant.csv`, which is the file to quote).
+
+**What it means.**
+
+1. **The verdicts track; the tiles do not.** Nothing genomic ever touched our model, yet its G3 probability
+   orders these slides the way the assay does (−0.53 against his measured index). Asked *which* tiles move
+   his index, the same attention carries **zero** information (ρ ≈ 0, coin-flip sign). That is an
+   independent cross-modality check on the grader *and* a clean null on shared mechanism — the two
+   conclusions are not in tension: grade and proliferation signal are different properties of the same stain.
+2. **Both models prefer tumour to background** (ρ +0.62 vs his raw attention, 96 % of slides). Read against
+   §10, where our attention scored 0.48 (below chance) against the available tumour *mask*: the mask, not
+   the attention, is the likelier suspect — but his raw weights are salience, not a diagnosis, so the §11
+   attention-vs-annotated-carcinoma test is still the one that would settle it.
+3. **The ρ ≈ 0 null is conservative, not a sparse-spike artefact**: our attention is diffuse by design
+   (median 2 792 effective tiles, brightest tile ≈ 7× an equal share), so a hot-spot coincidence test has
+   plenty of mass to coincide with.
+4. **Polarity caveat.** Sign readings in the second paragraph assume his target is the raw index, not an
+   inverted risk score; if it is inverted they flip. Confirm with the ML owner (STATUS.md pending 7). The
+   tile-level null (ρ ≈ 0 / +0.62) does not depend on it.
+
+**What v3 added (2026-11-25): "surprise".** For each slide, his measured index minus the median index of
+the slides *our* model calls the same grade — negative = riskier than the grade suggests. Median index by
+our call: G0 +0.32, G1 +0.36, G2 +0.06, G3 −0.24. **56 of 304 slides (18 %) sit at \|surprise\| ≥ 0.35**, and
+that pile is the cheap place to look for real morphology-vs-genomics disagreement; the overlay page now
+sorts and filters on it. It is a description of disagreement, not yet a result — no grade or risk label here
+was adjudicated.
+
+**What this is not:** a generalisation test of the grader (§11 — no grades joinable), and no evidence that
+either model is right about risk. It says the two systems are not measuring the same thing.
 
 ---
 
