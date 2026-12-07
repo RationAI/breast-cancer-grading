@@ -33,6 +33,12 @@ SLIDES = Path(
     "/mnt/projects/breast_cancer/bc/tiling_parquets_sharded/"
     "Breast MMCI Full Test/PGP/slides/slides.parquet"
 )
+
+
+def _slide_name(path: str) -> str:
+    # MammaPrint slides are flat (…/mammaprint/P2023_03063.mrxs) — the slide name is
+    # the file stem; bioptic_tree slides are …/<case>/<slide>/<slide>.mrxs — the parent.
+    return Path(path).stem if "mammaprint" in path else Path(path).parent.name
 OUT = BASE / "reports" / "collapse_check"
 
 
@@ -41,7 +47,7 @@ def main() -> None:
     models = load_models(sorted(str(p) for p in (ARTIFACT / "weights").glob("*.ckpt")))
 
     meta = pd.read_parquet(SLIDES)
-    meta["slide"] = meta["path"].map(lambda p: Path(p).parent.name)
+    meta["slide"] = meta["path"].map(_slide_name)
     car = dict(zip(meta["slide"], meta["carcinoma"]))
 
     labels = pd.read_csv(BASE / "labels.csv")
