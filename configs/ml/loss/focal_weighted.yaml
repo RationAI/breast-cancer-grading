@@ -1,0 +1,6 @@
+# Focal loss with gamma=2 and inverse-frequency class weights
+# Combines focal loss (hard-example focus) with class weighting (G1 emphasis)
+_target_: ml.models.focal_loss.focal_loss
+gamma: 2.0
+# Inverse training frequency (593/68/254/293 slides), normalised to mean 1
+weight: [0.28, 2.48, 0.66, 0.58]

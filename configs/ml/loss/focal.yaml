@@ -1,0 +1,5 @@
+# Focal loss with gamma=2 (standard focusing parameter)
+# Down-weights easy examples, focuses on hard ones (G1/G2/G3 boundaries)
+_target_: ml.models.focal_loss.focal_loss
+gamma: 2.0
+weight: null  # uniform; use class_balanced sampling instead
