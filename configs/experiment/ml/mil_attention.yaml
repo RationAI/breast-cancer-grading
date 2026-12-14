@@ -37,3 +37,5 @@ metadata:
     seed: ${seed}
     max_tiles: ${datamodule.train.max_tiles}
     bag_cache_mb: ${datamodule.train.cache_mb}  # per dataloader worker process
+    train_subset_fraction: ${datamodule.train.subset_fraction}  # learning-curve probe
+    train_subset_seed: ${datamodule.train.subset_seed}

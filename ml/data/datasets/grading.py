@@ -63,6 +63,12 @@ class GradingDataset(Dataset[MILSample]):
             three splits compete for the one budget. Sized from the fp16 cohort: the
             training split is ~7.8 GB of bags spread over the workers, so a few GB per
             worker covers it and epochs 2+ never touch the NAS again.
+        subset_fraction: Serve only this fraction of the split's slides, drawn at
+            random. The learning-curve probe (REPORT.md §13.6) trains on 50 % vs
+            100 % to tell whether the model is data- or feature-limited. ``1.0``
+            (default) keeps every slide, so val/test and existing runs are unchanged.
+        subset_seed: Seed for the subset draw, kept independent of the training seed
+            so the same subset replays across runs (and can be varied deliberately).
     """
 
     def __init__(
@@ -72,6 +78,8 @@ class GradingDataset(Dataset[MILSample]):
         split: str,
         max_tiles: int | None = None,
         cache_mb: int = 0,
+        subset_fraction: float = 1.0,
+        subset_seed: int = 0,
     ) -> None:
         global _BAGS_LIMIT
         _BAGS_LIMIT = max(_BAGS_LIMIT, cache_mb * 1024**2)
@@ -85,6 +93,21 @@ class GradingDataset(Dataset[MILSample]):
         )
         if self.slides.empty:
             raise ValueError(f"Labels CSV has no '{split}' slides.")
+        # Learning-curve probe: keep a random subset of this split's slides. The
+        # seed is independent of the training seed so the same subset replays
+        # across runs; fraction 1.0 is a no-op for val/test and every existing run.
+        if not 0.0 < subset_fraction <= 1.0:
+            raise ValueError(
+                f"subset_fraction must be in (0, 1], got {subset_fraction}."
+            )
+        if subset_fraction < 1.0:
+            n_keep = max(1, round(len(self.slides) * subset_fraction))
+            keep = np.sort(
+                np.random.default_rng(subset_seed).choice(
+                    len(self.slides), size=n_keep, replace=False
+                )
+            )
+            self.slides = self.slides.iloc[keep].reset_index(drop=True)
 
         missing = [
             f"{slide_id}.parquet"
